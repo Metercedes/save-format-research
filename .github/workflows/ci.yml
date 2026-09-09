@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Tests
+        run: pytest -q
+      - name: Fixtures regenerate identically
+        run: |
+          python scripts/generate_fixtures.py
+          git diff --exit-code tests/fixtures
+      - name: No key material or game data is committed
+        run: |
+          pattern='AES_KEY|SECRET_KEY *=|decrypted_data|StoreKit|mobile_container_manager|\.sav$|\.plist$'
+          if git grep -rilE "$pattern" -- . ':!.github/workflows/ci.yml'; then
+            echo "::error::possible key material or application-container data in the tree"
+            exit 1
+          fi
+          echo "clean"
