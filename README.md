@@ -31,7 +31,7 @@ The formats are documented structurally — layering, header layout, integrity c
 is the part that transfers to any other container. Where a format encrypts its payload the tooling
 takes the key as an argument, for a file you own. Fixtures are synthesised from the format
 descriptions, which also makes the tests meaningful: a fixture built from the written description
-fails if the description and the code disagree.
+fails when the description and the code disagree.
 
 ## Running it
 
@@ -117,7 +117,7 @@ Full write-ups in [docs/case-studies.md](docs/case-studies.md).
 | `klei-lua` | magic &rarr; base64 &rarr; header &rarr; zlib &rarr; Lua | size and checksum in the header |
 | `crc32-suffix` | deflate &rarr; payload, CRC32 suffix | CRC32 |
 
-Two are worth reading even if you skip the rest.
+Two of the six are unusual enough to be worth a look on their own.
 
 `gzip-over-xor` applies its obfuscation *before* compression, so the file presents as an ordinary
 gzip stream and the XOR is invisible until it is inflated. Anyone assuming the usual
@@ -149,8 +149,8 @@ the two cannot drift apart. Every layer round-trips under test.
 - **The plaintext must not be periodic.** Key-length analysis reads periodicity out of the
   ciphertext, and a plaintext that repeats contributes a second periodicity that is
   indistinguishable from the first. Asserted in `TestLimitations`, not assumed.
-- **Key recovery searches up to 40 bytes** by default and reports failure rather than a guess
-  beyond it.
+- **Key recovery searches up to 40 bytes** by default. Beyond that it reports failure; it does not
+  guess.
 - **Compressed and encrypted input are declined,** not guessed at. Entropy alone cannot separate
   them, and neither is a byte-wise transform of text.
 - **No AES implementation is included.** The profile that needs it describes the container and
@@ -158,4 +158,4 @@ the two cannot drift apart. Every layer round-trips under test.
 - **The Lua payload is not parsed,** only extracted. A Lua table literal needs a real parser for
   unquoted keys, single-quoted strings and `[1]=` indices.
 - **`identify_scheme` covers the small construction space these formats use.** A scheme outside
-  it returns nothing rather than a wrong answer, which is the correct failure but still a failure.
+  it returns nothing. That is the safe direction to fail in, and still a failure.
