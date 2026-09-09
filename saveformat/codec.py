@@ -97,6 +97,7 @@ class Zlib(Layer):
 
 @dataclass
 class Gzip(Layer):
+    level: int = 6
     name: str = "gzip"
 
     def decode(self, data: bytes) -> bytes:
@@ -108,8 +109,20 @@ class Gzip(Layer):
             raise CodecError(f"gzip inflate failed: {error}") from error
 
     def encode(self, data: bytes) -> bytes:
-        # mtime is fixed so encoding is deterministic and a round-trip is byte-identical.
-        return gzip.compress(data, mtime=0)
+        """Emit the gzip container explicitly rather than via ``gzip.compress``.
+
+        The standard library writes an OS identifier byte whose value has changed between
+        CPython releases, so ``gzip.compress`` is not byte-stable across interpreter versions.
+        Fixtures generated on one version then fail to reproduce on another. Writing the
+        ten-byte header here - magic, method, flags, zeroed mtime, XFL, OS 255 "unknown" -
+        followed by a raw deflate stream and the CRC32 and length trailer, makes the output
+        depend only on the input.
+        """
+        compressor = zlib.compressobj(self.level, zlib.DEFLATED, -zlib.MAX_WBITS)
+        body = compressor.compress(data) + compressor.flush()
+        header = b"\x1f\x8b\x08\x00" + b"\x00\x00\x00\x00" + b"\x00\xff"
+        trailer = struct.pack("<II", zlib.crc32(data) & 0xFFFFFFFF, len(data) & 0xFFFFFFFF)
+        return header + body + trailer
 
 
 @dataclass

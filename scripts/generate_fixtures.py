@@ -12,12 +12,13 @@ structure fails if the documentation and the code disagree.
 
 from __future__ import annotations
 
-import gzip
 import hashlib
 import json
 import struct
 import zlib
 from pathlib import Path
+
+from saveformat.codec import Gzip
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 
@@ -48,11 +49,11 @@ def klei_lua() -> bytes:
 
 def gzip_over_xor(key: int = 0x05) -> bytes:
     obfuscated = bytes(b ^ key for b in payload())
-    return gzip.compress(obfuscated, mtime=0)
+    return Gzip().encode(obfuscated)
 
 
 def offset_xor_gzip(key: bytes = b"\xdd\xed\x60\xb0", bias: int = 56) -> bytes:
-    compressed = gzip.compress(payload(), mtime=0)
+    compressed = Gzip().encode(payload())
     return bytes(((b + i - bias) & 0xFF) ^ key[i % len(key)] for i, b in enumerate(compressed))
 
 
