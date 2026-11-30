@@ -1,9 +1,4 @@
-"""Working out what an unknown container is, from the bytes alone.
-
-These are the steps taken before any format in this repository could be described. The order
-matters: entropy first, because it says whether you are looking at compression, encryption or
-obfuscation, and each of those needs a different next move.
-"""
+"""Inspect byte distributions, container signatures and embedded text."""
 
 from __future__ import annotations
 
@@ -50,7 +45,7 @@ class Report:
 
 
 def entropy(data: bytes) -> float:
-    """Shannon entropy in bits per byte. 8.0 is indistinguishable from random."""
+    """Shannon entropy in bits per byte. A uniform byte histogram reaches 8.0."""
     if not data:
         return 0.0
     counts = Counter(data)
@@ -109,7 +104,7 @@ def inspect(data: bytes) -> Report:
     if bits < 7.5 and ic > IC_STRUCTURED_TEXT / 2:
         notes.append(
             f"index of coincidence is {ic:.4f}, well above the {IC_RANDOM:.4f} expected of random "
-            "data. A byte-wise obfuscation such as XOR preserves this, so the payload is probably "
+            "data. The distribution is uneven, which can occur in probably "
             "structured text under a reversible transform rather than encrypted."
         )
     if not signature and data[:4].isascii() and data[:4].isalpha():
@@ -142,9 +137,12 @@ def strings(data: bytes, minimum: int = 6) -> list[str]:
 
 def try_inflate(data: bytes) -> bytes | None:
     """Attempt every framing zlib understands, including a raw deflate stream with no header."""
-    for wbits in (47, 15, -15):
+    for wbits in (47, -15):
+        decoder = zlib.decompressobj(wbits)
         try:
-            return zlib.decompress(data, wbits)
+            result = decoder.decompress(data, 8 * 1024 * 1024 + 1)
         except zlib.error:
             continue
+        if decoder.eof and len(result) <= 8 * 1024 * 1024:
+            return result
     return None

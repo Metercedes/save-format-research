@@ -1,9 +1,8 @@
 # save-format-research
 
-Tools for working out what an unknown binary container is, built while analysing save files from
-mobile games on devices I own. It reads entropy and signatures, tells obfuscation apart from
-encryption, recovers a repeating-key XOR from ciphertext alone, and identifies which digest
-construction produced a checksum given one known-good file.
+Inspect binary containers using signatures, byte frequencies and compression framing.
+The command line also compares candidate digest constructions against known input.
+Examples use synthetic files. The inspection command limits trial decompression to 8 MiB.
 
 ```
 $ saveformat inspect samples/unknown.bin
@@ -12,9 +11,6 @@ unknown.bin: 198 bytes
   signature       gzip
   assessment      gzip
   inflates to     257 bytes, text
-    note          index of coincidence is 0.0575, well above the 0.0039 expected of random
-                  data. A byte-wise obfuscation such as XOR preserves this, so the payload is
-                  probably structured text under a reversible transform rather than encrypted.
 
 $ saveformat recover-xor samples/ciphertext.bin
 key length      15
@@ -46,7 +42,7 @@ saveformat strings FILE -n 8               # printable runs
 saveformat recover-xor FILE                # recover a repeating-key XOR from ciphertext
 saveformat profiles                        # the documented container shapes
 saveformat decode FILE --profile gzip-over-xor
-pytest                                     # 149 tests
+pytest
 ```
 
 ## Recovering a repeating-key XOR
