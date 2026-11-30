@@ -151,6 +151,7 @@ class TestAgainstFixtures:
         inflated = try_inflate((FIXTURES / "gzip_over_xor.bin").read_bytes())
         assert any("index of coincidence" in n for n in inspect(inflated).notes)
 
+
 def test_inspection_respects_expansion_limit():
     assert try_inflate(zlib.compress(b" " * (8 * 1024 * 1024 + 1))) is None
     assert try_inflate(zlib.compress(b"short")[:-1]) is None
